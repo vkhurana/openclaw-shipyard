@@ -119,7 +119,8 @@ WhatsApp Web that connections are rejected with status 405
 every start, the entrypoint patches installed Baileys copies to prefer the live
 version from `web.whatsapp.com`, falling back to the original behavior. Plugins
 reinstalled while the gateway is running are patched on the next restart. To
-disable the patch once upstream fixes this:
+disable the patch once upstream fixes this (full context and removal steps are in
+[docs/baileys-wa-version-patch.md](docs/baileys-wa-version-patch.md)):
 
 ```yaml
 environment:
