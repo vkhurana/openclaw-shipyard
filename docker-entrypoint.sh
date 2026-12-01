@@ -5,6 +5,7 @@ set -eu
 : "${OPENCLAW_WORKSPACE_DIR:=${OPENCLAW_CONFIG_DIR}/workspace}"
 : "${OPENCLAW_BAKED_PLUGIN_PACK_DIR:=/opt/openclaw-plugin-packs}"
 : "${OPENCLAW_INSTALL_BAKED_PLUGINS:=1}"
+: "${OPENCLAW_PATCH_BAILEYS_WA_VERSION:=1}"
 : "${HIMALAYA_CONFIG:=${OPENCLAW_CONFIG_DIR}/himalaya/config.toml}"
 export HIMALAYA_CONFIG
 
@@ -44,6 +45,35 @@ install_baked_plugins() {
 }
 
 install_baked_plugins
+
+# Baileys' fetchLatestBaileysVersion() returns a WhatsApp Web version constant
+# from its GitHub repo, which can lag far enough behind that WhatsApp rejects
+# connections with status 405. Make it prefer the live version published by
+# web.whatsapp.com, falling back to the original behavior.
+# https://github.com/WhiskeySockets/Baileys/issues/2943
+patch_baileys_wa_version() {
+  [ "${OPENCLAW_PATCH_BAILEYS_WA_VERSION}" != "0" ] || return 0
+  [ -d "${OPENCLAW_CONFIG_DIR}/npm/projects" ] || return 0
+
+  patch_tag='shipyard-live-wa-version'
+  original='export const fetchLatestBaileysVersion = async (options = {}) => {'
+  replacement="${original} /* ${patch_tag} */ const live = await fetchLatestWaWebVersion({ dispatcher: options.dispatcher }); if (live.isLatest) return live;"
+
+  find "${OPENCLAW_CONFIG_DIR}/npm/projects" -path '*/node_modules/baileys/lib/Utils/generics.js' -type f |
+    while IFS= read -r generics; do
+      if grep -qF "${patch_tag}" "${generics}"; then
+        continue
+      fi
+      if ! grep -qF "${original}" "${generics}" || ! grep -qF 'export const fetchLatestWaWebVersion' "${generics}"; then
+        echo "shipyard: Baileys layout changed, not patching ${generics}" >&2
+        continue
+      fi
+      sed -i "s|${original}|${replacement}|" "${generics}"
+      echo "shipyard: patched Baileys to use the live WhatsApp Web version in ${generics}"
+    done
+}
+
+patch_baileys_wa_version
 
 cd /app
 exec "$@"

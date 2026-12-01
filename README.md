@@ -110,6 +110,22 @@ environment:
   OPENCLAW_INSTALL_BAKED_PLUGINS: "0"
 ```
 
+## WhatsApp Web version patch
+
+Baileys (the WhatsApp Web library used by `@openclaw/whatsapp`) reports a
+version constant from its GitHub repo, which can fall far enough behind
+WhatsApp Web that connections are rejected with status 405
+([Baileys#2943](https://github.com/WhiskeySockets/Baileys/issues/2943)). On
+every start, the entrypoint patches installed Baileys copies to prefer the live
+version from `web.whatsapp.com`, falling back to the original behavior. Plugins
+reinstalled while the gateway is running are patched on the next restart. To
+disable the patch once upstream fixes this:
+
+```yaml
+environment:
+  OPENCLAW_PATCH_BAILEYS_WA_VERSION: "0"
+```
+
 ## Publish To GHCR
 
 After pushing this repo to GitHub, the included workflow publishes:
