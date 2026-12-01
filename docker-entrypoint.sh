@@ -36,7 +36,7 @@ install_baked_plugins() {
     [ -n "${package_spec}" ] || continue
     # Install directly from npm: local archives are considered untrusted by
     # recent OpenClaw versions and cannot access trusted runtime APIs.
-    openclaw plugins install "${package_spec}" --accept-capabilities --force --pin
+    openclaw plugins install "npm:${package_spec}" --accept-capabilities --force --pin
   done < "${spec_file}"
 
   openclaw plugins registry --refresh
